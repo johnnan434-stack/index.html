@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Temp Mail Pro</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:#0f172a;
+    color:white;
+}
+
+header{
+    background:#111827;
+    padding:15px;
+    text-align:center;
+    font-size:20px;
+    font-weight:bold;
+}
+
+.container{
+    max-width:800px;
+    margin:auto;
+    padding:20px;
+}
+
+.box{
+    background:#1f2937;
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:15px;
+}
+
+.email{
+    font-size:18px;
+    word-break:break-all;
+}
+
+button{
+    padding:10px;
+    margin:5px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+.btn{background:#3b82f6;color:white;}
+.btn2{background:#10b981;color:white;}
+.btn3{background:#ef4444;color:white;}
+
+.mail{
+    background:#111827;
+    padding:10px;
+    margin-top:10px;
+    border-radius:8px;
+}
+
+.ads{
+    background:#111827;
+    padding:20px;
+    text-align:center;
+    margin:15px 0;
+    border:1px dashed #444;
+}
+</style>
+</head>
+
+<body>
+
+<header>📧 Temp Mail Pro</header>
+
+<div class="container">
+
+<div class="ads">مكان إعلان (AdSense)</div>
+
+<div class="box">
+    <p>الإيميل الحالي:</p>
+    <div class="email" id="email">جاري الإنشاء...</div>
+
+    <button class="btn" onclick="copyEmail()">نسخ</button>
+    <button class="btn2" onclick="refreshMail()">تحديث</button>
+    <button class="btn3" onclick="newEmail()">إيميل جديد</button>
+</div>
+
+<div class="box">
+    <h3>📩 الرسائل</h3>
+    <div id="messages">لا توجد رسائل</div>
+</div>
+
+<div class="ads">مكان إعلان</div>
+
+</div>
+
+<script>
+let email = "";
+let password = "12345678";
+let token = "";
+let domain = "";
+
+async function getDomain(){
+    let res = await fetch("https://api.mail.tm/domains");
+    let data = await res.json();
+    domain = data["hydra:member"][0].domain;
+}
+
+async function createEmail(){
+    await getDomain();
+
+    let user = "user" + Math.floor(Math.random()*999999);
+    email = user + "@" + domain;
+
+    await fetch("https://api.mail.tm/accounts", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+            address:email,
+            password:password
+        })
+    });
+
+    login();
+    document.getElementById("email").innerText = email;
+}
+
+async function login(){
+    let res = await fetch("https://api.mail.tm/token", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+            address:email,
+            password:password
+        })
+    });
+
+    let data = await res.json();
+    token = data.token;
+}
+
+async function refreshMail(){
+    if(!token) return;
+
+    let res = await fetch("https://api.mail.tm/messages", {
+        headers:{
+            Authorization:"Bearer "+token
+        }
+    });
+
+    let data = await res.json();
+
+    let box = document.getElementById("messages");
+    box.innerHTML = "";
+
+    if(!data["hydra:member"].length){
+        box.innerHTML = "لا توجد رسائل";
+        return;
+    }
+
+    data["hydra:member"].forEach(m=>{
+        let div = document.createElement("div");
+        div.className = "mail";
+        div.innerHTML = `
+            <b>From:</b> ${m.from.address}<br>
+            <b>Subject:</b> ${m.subject}
+        `;
+        box.appendChild(div);
+    });
+}
+
+function copyEmail(){
+    navigator.clipboard.writeText(email);
+    alert("تم النسخ");
+}
+
+function newEmail(){
+    createEmail();
+}
+
+createEmail();
+</script>
+
+</body>
+</html>
